@@ -50,9 +50,10 @@ export function pet(i:number){
  }
  return {root,g};
 }
-export type VType='auto'|'moto'|'sport'|'bote'|'yate'|'camion'|'jet-duna'|'jet-marea'|'jet-orca';
-export const vehicleScale=(type:VType):[number,number,number]=>type==='sport'?[1.16,2.00,1.22]:type==='auto'?[1.16,1.50,1.20]:type==='camion'?[1.16,1.14,1.15]:type==='moto'?[1.12,1.12,1.12]:[1,1,1];
-export type BikeStyle='cross'|'pista'|'urbana';
+export const avatarHeight=2.637;
+export type VType='nereus'|'auto'|'moto'|'sport'|'bote'|'yate'|'camion'|'jet-duna'|'jet-marea'|'jet-orca';
+export const vehicleScale=(type:VType):[number,number,number]=>type==='sport'?[1.16,2.00,1.22]:type==='auto'?[1.16,1.50,1.20]:type==='camion'?[1.25,1.22,1.92162]:type==='moto'?[1.12,1.12,1.12]:type==='yate'?[1.55,1.39,avatarHeight*4/6.72]:type==='bote'?[1.38,1.12,avatarHeight*2/3.65]:type==='nereus'?[1.06,1.05,1.15]:[1,1,1];
+export type BikeStyle='cross'|'pista'|'urbana'|'scooter';
 export const isJet=(type:VType)=>type.startsWith('jet-');
 export const isBoat=(type:VType)=>type==='bote'||type==='yate'||isJet(type);
 type Point=[number,number,number];
@@ -91,9 +92,9 @@ export function vehicle(type:VType,c:number,bike:BikeStyle='cross'){
  const p=(col:number,x:number,y:number,z:number,w:number,h:number,d:number,shape?:string)=>part(g,col,x,y,z,w,h,d,shape);
  const [sx,sy,sz]=vehicleScale(type);root.scale.set(sx,sy,sz);
  const wheel=(x:number,y:number,z:number,r:number,w:number,hub:number)=>{
-  const vertical=sz/sy, growth=type==='moto'?1:1.18; r*=growth;y*=growth;w*=growth;
+  const wheelScale=type==='camion'?1.22:sz,vertical=wheelScale/sy, growth=type==='moto'||type==='nereus'?1:1.18; r*=growth;y*=growth;w*=growth;
   for(const [col,size,width] of [[trim,1,w],[steel,.70,w+.012],[hub,.50,w+.032],[steel,.23,w+.049]]){
-   const radius=r*size;p(col,x,y*vertical,z,radius*vertical,width,radius,'tire').rotation.z=Math.PI/2;
+   const radius=r*size;p(col,x,y*vertical,z,radius*vertical,width,radius*wheelScale/sz,'tire').rotation.z=Math.PI/2;
   }
  };
  if(isJet(type)){
@@ -125,6 +126,37 @@ export function vehicle(type:VType,c:number,bike:BikeStyle='cross'){
   }
   const top=yacht?2.91:2.10;
   p(steel,0,top+.28,-.61,.046,.57,.05);p(0xece8dd,-w*.29,top+.10,-.86,.14,.16,.14,'sphere');p(0xece8dd,w*.29,top+.10,-.86,.14,.16,.14,'sphere');p(c,.12,top+.50,-.61,.24,.13,.027);
+ }else if(type==='nereus'){
+  const body=0x252932,face=0x141820,tint=0x3b5868;
+  lightBlob(root,1.4,2.75);
+  const section=(z:number,w:number,y:number,base=.36):Point[]=>[[-w*.94,base,z],[-w,y-.13,z],[-w*.79,y,z],[w*.79,y,z],[w,y-.13,z],[w*.94,base,z]];
+  loft(g,body,[section(-2.22,1.03,.91),section(-1.63,1.16,1.04),section(-.20,1.02,.98),section(.75,1.08,.88),section(1.52,1.11,.72),section(2.25,1.03,.47,.29)]);
+  cabin(g,tint,.88,.47,.86,-1.38,1.0,.70);cabin(g,body,1.35,.055,.758,-1.25,.30,.10);
+  p(face,0,.333,2.24,2.0,.18,.15);p(body,0,.235,2.29,2.03,.086,.20);p(face,0,.775,-2.225,1.94,.33,.085);
+  for(const x of [-1,1]){
+   p(0xc1d3d8,x*.68,.55,1.94,.47,.055,.23).rotation.x=.22;p(face,x*.68,.625,1.65,.49,.042,.31).rotation.x=.22;
+   p(ivory,x*.73,.313,2.30,.18,.09,.075);p(red,x*.67,.82,-2.28,.49,.08,.054);p(0xeca37c,x*.67,.71,-2.279,.46,.055,.04);
+   p(face,x*1.03,.80,-.75,.053,.25,.51).rotation.x=.40;p(body,x*1.10,.34,-.32,.17,.12,1.8);p(body,x*1.07,1.03,.34,.28,.12,.22);
+   p(body,x*.66,1.095,-1.94,.095,.35,.12);p(face,x*1.035,1.27,-1.96,.055,.11,.37);
+   for(const z of [-1.46,1.39]){p(body,x*1.03,.72,z,.27,.22,.92);wheel(x*1.01,.337,z,.367,.29,0x576773);}
+   for(let j=0;j<4;j++)p(face,x*.53,.985,-1.35-j*.125,.55,.06,.063).rotation.x=-.18;
+  }
+  p(body,0,1.266,-1.94,2.14,.075,.34);p(0xc4a56b,0,.57,1.99,.091,.024,.093);
+ }else if(type==='moto'&&bike==='scooter'){
+  const graphite=0x454b50,lime=c,black=0x242832;lightBlob(root,.62,1.35);
+  for(const z of [-.88,.90])wheel(0,.345,z,.365,.19,0x414954);
+  p(black,0,.41,.07,.43,.14,1.39);p(graphite,0,.49,.04,.52,.07,.84);
+  loft(g,graphite,[[[-.28,.56,-1.12],[-.30,.86,-1.12],[.30,.86,-1.12],[.28,.56,-1.12]],[[-.33,.52,-.61],[-.34,.95,-.61],[.34,.95,-.61],[.33,.52,-.61]],[[-.26,.47,-.04],[-.24,.87,-.04],[.24,.87,-.04],[.26,.47,-.04]]]);
+  p(black,0,1.005,-.58,.60,.15,1.05).rotation.x=-.10;p(black,0,1.02,-.96,.49,.13,.38).rotation.x=-.13;
+  p(graphite,0,.80,.66,.53,.79,.30).rotation.x=-.34;p(lime,0,1.016,.80,.41,.41,.14).rotation.x=-.48;
+  p(graphite,0,1.20,.59,.59,.22,.32).rotation.x=.27;p(ivory,0,1.205,.759,.44,.115,.042);p(black,0,1.30,.52,.77,.062,.07);
+  p(graphite,0,.664,.94,.32,.10,.55).rotation.x=.11;p(0xf05c4b,0,.887,-1.14,.28,.093,.038);
+  for(const x of [-1,1]){
+   bar(g,steel,[x*.10,.36,.90],[x*.14,1.02,.59],.05);
+   p(lime,x*.308,.68,-.57,.038,.20,.70).rotation.x=-.34;
+   p(black,x*.29,.49,-.81,.10,.14,.48);p(0xdf9250,x*.265,.896,.669,.031,.075,.083);
+   bar(g,black,[x*.23,1.29,.53],[x*.35,1.53,.47],.036);p(black,x*.35,1.55,.46,.149,.091,.058);
+  }
  }else if(type==='moto'){
   const cross=bike==='cross',urban=bike==='urbana',r=cross?.45:urban?.37:.42;lightBlob(root,.65,1.31);
   for(const z of [-.84,.87]){wheel(0,r,z,r,cross?.19:.25,0x506161);

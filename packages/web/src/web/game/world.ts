@@ -1,11 +1,12 @@
 import * as T from 'three';
+import {bridge,bridgeAccess,bridgeEnd,bridgeLand,makeBridge} from './bridge';
 import {shops,type Place} from './data';
 import {altitude,buildMountains,mountainPlaces,mountainStop,trails} from './mountains';
 export const bounds={left:-497,right:497,north:-953,shore:88,south:560};
 export const xs=[-456,-380,-304,-228,-152,-76,0,76,152,228,304,380,456];
 export const zs=[76,0,-76,-152,-228,-304,-380,-456,-532,-608];
 export const districts=[{name:'Paseo del Sol',x:0,z:45},{name:'Centro Cobalto',x:12,z:-133},{name:'Altos del Faro',x:322,z:-220},{name:'Barrio Brisa',x:-270,z:-146},{name:'Valle Esmeralda',x:20,z:-500},{name:'Mar Abierto',x:0,z:250}];
-export const region=(x:number,z:number)=>z<-636?'Sierra de las Cumbres':z>104?'Mar Abierto':z>0?'Paseo del Sol':z<-363?'Valle Esmeralda':x<-158?'Barrio Brisa':x>158?'Altos del Faro':'Centro Cobalto';
+export const region=(x:number,z:number)=>bridgeLand(x,z,0)&&z>88?(z>bridgeEnd+112?'Mirador del Puente Rojo':'Puente Rojo'):z<-636?'Sierra de las Cumbres':z>104?'Mar Abierto':z>0?'Paseo del Sol':z<-363?'Valle Esmeralda':x<-158?'Barrio Brisa':x>158?'Altos del Faro':'Centro Cobalto';
 export type Rect={x:number;z:number;w:number;d:number;h:number};
 const pal=[0xcc8b78,0x6cb5b1,0xe2ad80,0xc07876,0xe5c4a1,0x8e9cb7,0xc7a0ad,0xa0bfb0];
 export function world(scene:T.Scene){
@@ -14,7 +15,7 @@ export function world(scene:T.Scene){
  const groups={box:[] as Item[],cone:[] as Item[],ico:[] as Item[],spark:[] as Item[]};
  const add=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,rx=0,ry=0,rz=0,key:keyof typeof groups='box')=>groups[key].push({x,y,z,w,h,d,c,rx,ry,rz});
  const cells:{mesh:T.InstancedMesh;x:number;z:number;global:boolean}[]=[];
- const solid=new Map<string,Rect[]>(), buildings:Rect[]=[], places:Place[]=[...shops,mountainStop,...mountainPlaces];
+ const solid=new Map<string,Rect[]>(), buildings:Rect[]=[], places:Place[]=[...shops,bridgeAccess,mountainStop,...mountainPlaces];
  const key=(x:number,z:number)=>`${Math.floor(x/20)},${Math.floor(z/20)}`;
  const push=(r:Rect)=>{for(let a=Math.floor((r.x-r.w/2)/20);a<=Math.floor((r.x+r.w/2)/20);a++)for(let b=Math.floor((r.z-r.d/2)/20);b<=Math.floor((r.z+r.d/2)/20);b++){const k=`${a},${b}`;if(!solid.has(k))solid.set(k,[]);solid.get(k)!.push(r)}};
  const collider=(x:number,z:number,w:number,d:number,h:number)=>push({x,z,w,d,h});
@@ -93,7 +94,10 @@ export function world(scene:T.Scene){
   }
   if(iz<6){lamp(bx-18,bz+29);lamp(bx+19,bz-29)}
  }
- for(let x=-467;x<470;x+=19.5){if(Math.abs(x)>6)palm(x,68,5.9+rnd()*3);if(Math.abs(x)%44<20)lamp(x+3,69.5);if(Math.abs(x+4)>12){add(x,1.5,87,.12,2.96,.12,0xb98a62);const a=add(x,2.88,87,2.0,.58,2.0,pick([0xf38d79,0xe7cd82,0x75b5ad]),0,rnd()*Math.PI,0,'cone');void a;}}
+ for(let x=-467;x<470;x+=19.5){if(Math.abs(x)>6&&Math.abs(x-bridge.x)>12)palm(x,68,5.9+rnd()*3);if(Math.abs(x)%44<20&&Math.abs(x-bridge.x)>12)lamp(x+3,69.5);if(Math.abs(x+4)>12&&Math.abs(x-bridge.x)>12){add(x,1.5,87,.12,2.96,.12,0xb98a62);const a=add(x,2.88,87,2.0,.58,2.0,pick([0xf38d79,0xe7cd82,0x75b5ad]),0,rnd()*Math.PI,0,'cone');void a;}}
+ const crossing=makeBridge(scene);
+ sign(bridge.x+12,3.5,84,'Puente Rojo · 250 km',0xec654b);
+ for(const x of [bridge.x+9.3,bridge.x+14.7])add(x,1.65,84,.18,3.3,.18,0x89695d);
  // Public marina and boarding walkways.
  add(-5,.00,96,15,.25,18,0xab805e);add(-5,.06,104,15,.22,3.9,0xb18a65);
  for(let z=90;z<=105;z+=.59)add(-5,.176,z,15,.115,.515,0xc49b74);
@@ -120,16 +124,25 @@ export function world(scene:T.Scene){
   const segments=new Map<string,Item[]>();for(const a of groups[k]){const key=a.w>500||a.d>500?'all':`${Math.floor(a.x/100)},${Math.floor(a.z/100)}`;if(!segments.has(key))segments.set(key,[]);segments.get(key)!.push(a)}
   for(const [cell,queue] of segments){const b=new T.InstancedMesh(shape[k],k==='spark'?glowing:m,queue.length),o=new T.Object3D(),co=new T.Color();queue.forEach((a,i)=>{o.position.set(a.x,a.y,a.z);o.scale.set(a.w,a.h,a.d);o.rotation.set(a.rx,a.ry,a.rz);o.updateMatrix();b.setMatrixAt(i,o.matrix);b.setColorAt(i,co.setHex(a.c))});b.computeBoundingSphere();scene.add(b);const a=cell.split(',').map(Number);cells.push({mesh:b,x:(a[0]??0)*100+50,z:(a[1]??0)*100+50,global:cell==='all'||queue.every(q=>q.y>53||q.z<-650||Math.abs(q.x)>540)});}
  }
- const water=new T.Mesh(new T.PlaneGeometry(2900,2700),new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`varying vec2 p; void main(){p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 p; uniform float time; void main(){ float v=sin(p.y*1.22+sin(p.x*.19)*1.1+time*1.7)*.5+.5;float line=pow(v,12.)*(sin(p.x*.53+p.y*.06)*.37+.53);float wav=sin(p.x*.06+p.y*.10+time*.69)*.5+.5;float shoal=clamp((p.y+149.)/88.,0.,1.);vec3 c=mix(vec3(.19,.42,.50),vec3(.29,.66,.64),shoal)+vec3(.095,.13,.14)*(line+wav*.20);float sun=exp(-abs(p.x-95.+p.y*.37)*.017);c=mix(c,vec3(.94,.59,.44),sun*(line*.47+.09));gl_FragColor=vec4(c,1.);}` }));water.rotation.x=-Math.PI/2;water.position.set(0,-.17,230);scene.add(water);
+ const seaLength=bridgeEnd+2550,seaCenter=seaLength/2-1120;
+ const water=new T.Mesh(new T.PlaneGeometry(2900,seaLength),new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`varying vec2 p; void main(){p=vec2(position.x,230.-(modelMatrix*vec4(position,1.)).z); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 p; uniform float time; void main(){ float v=sin(p.y*1.22+sin(p.x*.19)*1.1+time*1.7)*.5+.5;float line=pow(v,12.)*(sin(p.x*.53+p.y*.06)*.37+.53);float wav=sin(p.x*.06+p.y*.10+time*.69)*.5+.5;float shoal=clamp((p.y+149.)/88.,0.,1.);vec3 c=mix(vec3(.19,.42,.50),vec3(.29,.66,.64),shoal)+vec3(.095,.13,.14)*(line+wav*.20);float sun=exp(-abs(p.x-95.+p.y*.37)*.017);c=mix(c,vec3(.94,.59,.44),sun*(line*.47+.09));gl_FragColor=vec4(c,1.);}` }));water.rotation.x=-Math.PI/2;water.position.set(0,-.17,seaCenter);scene.add(water);
  const sky=new T.Mesh(new T.SphereGeometry(1200,20,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 w;void main(){float y=normalize(w).y;vec3 low=vec3(.99,.68,.54), high=vec3(.33,.45,.62);gl_FragColor=vec4(mix(low,high,smoothstep(-.03,.65,y)),1.);}`}));sky.renderOrder=-10;scene.add(sky);
  function valid(x:number,z:number,rad:number,mode:'land'|'boat'){
-  if(x<bounds.left||x>bounds.right||z<bounds.north||z>bounds.south)return false;
-  if(mode==='boat'){if(z<89|| (z<105&&x>-13&&x<4))return false}
+  if(mode==='land'&&bridgeLand(x,z,rad))return true;
+  if(x<bounds.left||x>bounds.right||z<bounds.north||z>bridgeEnd+bridge.landing+150)return false;
+  if(mode==='boat'){
+   if(z<89+rad||(z<106+rad&&x>-12.5-rad&&x<2.5+rad))return false;
+   if(Math.abs(x-bridge.x)<10+rad){
+    if(z<bridge.start-58||(z>bridgeEnd+52&&z<bridgeEnd+bridge.landing+rad))return false;
+    const phase=(z-bridge.start)%250;if(z>=bridge.start&&z<=bridgeEnd&&Math.abs(phase-125)<4+rad&&Math.abs(Math.abs(x-bridge.x)-9.6)<3.5+rad)return false;
+   }
+   if(z>bridgeEnd+112-rad&&z<bridgeEnd+bridge.landing+rad&&Math.abs(x-bridge.x)<40+rad)return false;
+  }
   else if(z>87&&!(x>-12.5&&x<2.5&&z<105.75))return false;
   for(const r of solid.get(key(x,z))??[]){if(Math.abs(x-r.x)<r.w/2+rad&&Math.abs(z-r.z)<r.d/2+rad)return false}
   // Sample adjacent spatial cells so broad vehicles respect corners, too.
   for(const a of [-1,1])for(const b of [-1,1])for(const r of solid.get(key(x+a*rad,z+b*rad))??[]){if(Math.abs(x-r.x)<r.w/2+rad&&Math.abs(z-r.z)<r.d/2+rad)return false}
   return true;
  }
- return{places,buildings,valid,water,sky,cells};
+ return{places,buildings,valid,water,sky,cells,crossing};
 }
