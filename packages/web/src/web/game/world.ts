@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {shops,type Place} from './data';
-export const bounds={left:-497,right:497,north:-647,shore:88,south:560};
+import {altitude,buildMountains,mountainPlaces,mountainStop,trails} from './mountains';
+export const bounds={left:-497,right:497,north:-953,shore:88,south:560};
 export const xs=[-456,-380,-304,-228,-152,-76,0,76,152,228,304,380,456];
 export const zs=[76,0,-76,-152,-228,-304,-380,-456,-532,-608];
 export const districts=[{name:'Paseo del Sol',x:0,z:45},{name:'Centro Cobalto',x:12,z:-133},{name:'Altos del Faro',x:322,z:-220},{name:'Barrio Brisa',x:-270,z:-146},{name:'Valle Esmeralda',x:20,z:-500},{name:'Mar Abierto',x:0,z:250}];
-export const region=(x:number,z:number)=>z>104?'Mar Abierto':z>0?'Paseo del Sol':z<-363?'Valle Esmeralda':x<-158?'Barrio Brisa':x>158?'Altos del Faro':'Centro Cobalto';
+export const region=(x:number,z:number)=>z<-636?'Sierra de las Cumbres':z>104?'Mar Abierto':z>0?'Paseo del Sol':z<-363?'Valle Esmeralda':x<-158?'Barrio Brisa':x>158?'Altos del Faro':'Centro Cobalto';
 export type Rect={x:number;z:number;w:number;d:number;h:number};
 const pal=[0xcc8b78,0x6cb5b1,0xe2ad80,0xc07876,0xe5c4a1,0x8e9cb7,0xc7a0ad,0xa0bfb0];
 export function world(scene:T.Scene){
@@ -13,7 +14,7 @@ export function world(scene:T.Scene){
  const groups={box:[] as Item[],cone:[] as Item[],ico:[] as Item[],spark:[] as Item[]};
  const add=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,rx=0,ry=0,rz=0,key:keyof typeof groups='box')=>groups[key].push({x,y,z,w,h,d,c,rx,ry,rz});
  const cells:{mesh:T.InstancedMesh;x:number;z:number;global:boolean}[]=[];
- const solid=new Map<string,Rect[]>(), buildings:Rect[]=[], places:Place[]=[...shops];
+ const solid=new Map<string,Rect[]>(), buildings:Rect[]=[], places:Place[]=[...shops,mountainStop,...mountainPlaces];
  const key=(x:number,z:number)=>`${Math.floor(x/20)},${Math.floor(z/20)}`;
  const push=(r:Rect)=>{for(let a=Math.floor((r.x-r.w/2)/20);a<=Math.floor((r.x+r.w/2)/20);a++)for(let b=Math.floor((r.z-r.d/2)/20);b<=Math.floor((r.z+r.d/2)/20);b++){const k=`${a},${b}`;if(!solid.has(k))solid.set(k,[]);solid.get(k)!.push(r)}};
  const collider=(x:number,z:number,w:number,d:number,h:number)=>push({x,z,w,d,h});
@@ -45,7 +46,7 @@ export function world(scene:T.Scene){
   const c=document.createElement('canvas');c.width=512;c.height=112;const ctx=c.getContext('2d')!;ctx.fillStyle='#2d2a35';ctx.fillRect(0,0,512,112);ctx.strokeStyle=`#${col.toString(16).padStart(6,'0')}`;ctx.lineWidth=8;ctx.strokeRect(4,4,504,104);ctx.fillStyle='#fff0db';ctx.font='bold 50px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name.toUpperCase(),256,58,456);
   const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(6.8,1.49),new T.MeshBasicMaterial({map:tx}));mesh.position.set(x,y,z);scene.add(mesh);
  }
- const ground=new T.Mesh(new T.BoxGeometry(994,.58,737),new T.MeshLambertMaterial({color:0xa2a580}));ground.position.set(0,-.32,-280.5);scene.add(ground);
+ const ground=new T.Mesh(new T.BoxGeometry(994,.58,1042),new T.MeshLambertMaterial({color:0xa2a580}));ground.position.set(0,-.32,-433);scene.add(ground);
  add(0,-.047,82,994,.11,15,0xe5c79c);add(0,.019,69,994,.15,6.2,0xd8baa1);
  for(const z of zs){const span=z===76?12:14;add(0,.012,z,990,.045,span,0x535762);if(z!==76){for(const side of [-1,1]){add(0,.05,z+side*8,988,.12,2.2,0xc9b3a5);add(0,.052,z+side*6.85,988,.028,.11,0xd4bba1)}}for(let x=-490;x<490;x+=7.5){if(xs.some(r=>Math.abs(x-r)<8))continue;add(x,.052,z,3.2,.023,.122,z===76?0xecd188:0xcda77e)}}
  for(const x of xs){add(x,.016,-267,14,.041,686,0x535762);for(const side of [-1,1]){add(x+side*8,.047,-269,2.2,.119,680,0xc9b3a5);add(x+side*6.86,.052,-266,.12,.028,680,0xd4bba1)}for(let z=-600;z<=72;z+=7.5){if(zs.some(r=>Math.abs(z-r)<8))continue;add(x,.053,z,.12,.021,3.15,0xd1af83)}}
@@ -98,8 +99,18 @@ export function world(scene:T.Scene){
  for(let z=90;z<=105;z+=.59)add(-5,.176,z,15,.115,.515,0xc49b74);
  for(const x of [-12,2.1])for(let z=88;z<=104;z+=4){add(x,.54,z,.27,1.2,.27,0x7f6354)}
  sign(-5,2.76,90.1,'Marina Poniente',0x77cabb);add(-8,1.45,90,.15,2.8,.15,0x856950);add(-2,1.45,90,.15,2.8,.15,0x856950);
- // Hills beyond the driveable area provide a continuous backdrop.
- for(let j=0;j<46;j++){const x=rnd()*1220-610,z=-678-rnd()*245,h=20+rnd()*62;add(x,-4,z,26+rnd()*84,h,35+rnd()*72,pick([0x718c82,0x7d9188,0x879388]),0,rnd()*6,0,'ico')}
+ buildMountains(scene);
+ sign(mountainStop.x,2.75,mountainStop.z-1,mountainStop.name,0x80d1ac);
+ for(const side of [-1,1])add(mountainStop.x+side*2.65,1.3,mountainStop.z-1,.15,2.6,.15,0x806753);
+ for(const p of mountainPlaces.filter(a=>a.id.startsWith('base-')))sign(p.x-5.5,2.75,p.z-1,p.name,p.color);
+ for(let j=0;j<145;j++){
+  const x=(j%2?-152:152)+(rnd()-.5)*279,z=-785+(rnd()-.5)*267,y=altitude(x,z);
+  if(y<1||y>77||trails.some(t=>t.some((p,i)=>i%2===0&&Math.hypot(x-p.x,z-p.z)<5)))continue;
+  if(y<48&&rnd()>.25){const h=3+rnd()*3;add(x,y+h*.24,z,.29,h*.48,.30,0x806750);add(x,y+h*.65,z,h*.45,h*.91,h*.45,pick([0x526e5b,0x648361,0x718a69]),0,rnd()*6,0,'cone');}
+  else{const w=.9+rnd()*2.9;add(x,y+.35,z,w,.8+rnd()*1.5,w*.84,pick([0x9c9b85,0x859783,0x777d78]),0,rnd()*6,0,'ico');}
+ }
+ // Distant backdrop behind the walkable range.
+ for(let j=0;j<46;j++){const x=rnd()*1220-610,z=-991-rnd()*245,h=20+rnd()*62;add(x,-4,z,26+rnd()*84,h,35+rnd()*72,pick([0x718c82,0x7d9188,0x879388]),0,rnd()*6,0,'ico')}
  for(let j=0;j<19;j++){const x=(rnd()<.53?-1:1)*(550+rnd()*720),z=-253+rnd()*746;add(x,-8,z,19+rnd()*77,14+rnd()*40,27+rnd()*70,pick([0x7e8f87,0x87958a,0x9a9b89]),0,rnd()*6,0,'ico')}
  for(let j=0;j<26;j++){const x=rnd()*1280-640,z=rnd()*1380-730,y=64+rnd()*61;const c=pick([0xf5b29b,0xf7c0a5,0xf2aa9b]);for(let k=0;k<5;k++)add(x+k*12,y+rnd()*5,z+rnd()*8,14+rnd()*19,3+rnd()*4,7+rnd()*12,c)}
  const flare=new T.Mesh(new T.SphereGeometry(21,28,16),new T.MeshBasicMaterial({color:0xffd58c,fog:false}));flare.position.set(330,54,630);scene.add(flare);
