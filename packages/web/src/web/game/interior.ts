@@ -35,8 +35,8 @@ export function makeInterior(home:Place){
    }
   }else if(kind==='motos'||kind==='autos'||kind==='deportivos'||kind==='muelle'){
    const entries=menuFor(home)??[{id:kind==='autos'?'auto':'sport',color:home.color}];
-   entries.forEach((item,i)=>{const x=i%2===0?-3.65:3.65,z=i<2?-1.10:2.32;
-    const type=kind==='motos'?'moto':item.id as VType,m=vehicle(type,item.color,kind==='motos'?item.id as BikeStyle:'cross');m.scale.multiplyScalar(kind==='motos'?.71:.48);m.rotation.y=Math.PI/2;m.position.set(x,.19,z);g.add(m);box(home.color,x,.10,z,3.30,.18,1.73,true);
+   entries.forEach((item,i)=>{const x=i%2===0?-3.65:3.65,z=entries.length>4?-2.02+Math.floor(i/2)*2.55:i<2?-1.10:2.32;
+    const type=kind==='motos'?'moto':item.id as VType,m=vehicle(type,item.color,kind==='motos'?item.id as BikeStyle:'cross');m.scale.multiplyScalar(kind==='motos'?.71:kind==='muelle'?.34:.48);m.rotation.y=Math.PI/2;m.position.set(x,.19,z);g.add(m);box(home.color,x,.10,z,3.30,.18,1.73,true);
    });
   }else{
    for(const x of [-4.44,4.44])for(const z of [-1.62,1.52]){

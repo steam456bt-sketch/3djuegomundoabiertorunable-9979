@@ -1,64 +1,78 @@
 import * as T from 'three';
 import {part} from './models';
 
-export const hasCabin=(type:string)=>type==='yate'||type==='bote';
-export function makeCabin(yacht:boolean){
- const scene=new T.Scene();scene.background=new T.Color(0x305461);
- scene.add(new T.HemisphereLight(0xffecda,0x869aab,2.2));const sun=new T.DirectionalLight(0xffdfb6,2.05);sun.position.set(-4,10,8);scene.add(sun);
- const wood=0xa4785a,ivory=0xf2dec3,glass=0x639a9f,navy=0x2d5269,teal=0x4b867e,brass=0xe7b373,ink=0x2d3442;
- const half=yacht?4.3:2.2, depth=yacht?5.27:2.635, level=3.25;
- const hatch=yacht?{x:-2.92,z:4.51}:{x:0,z:1.95};
- const stairs={x:.07,z:4.46},floorData=[] as {group:T.Group; walls:T.Group[]; solids:{x:number;z:number;w:number;d:number}[]}[];
- for(let f=0;f<(yacht?2:1);f++){
-  const group=new T.Group(),walls=Array.from({length:4},()=>new T.Group()),solids=[] as {x:number;z:number;w:number;d:number}[];
-  group.add(...walls);group.position.y=f*level;scene.add(group);floorData.push({group,walls,solids});
-  const box=(c:number,x:number,y:number,z:number,w:number,h:number,d:number,solid=false)=>{if(solid)solids.push({x,z,w,d});return part(group,c,x,y,z,w,h,d);};
-  box(navy,0,-.30,0,half*2+.24,.45,depth*2+.25);
-  for(let x=-half+.18,i=0;x<half;x+=.36,i++)box(i%2?0xc69973:0xbc8a66,x,-.065,0,.35,.13,depth*2);
-  for(const side of [-1,1]){
-   const wall=walls[side<0?0:1]!;
-   part(wall,ivory,side*half,.77,0,.19,1.55,2*depth);
-   part(wall,wood,side*half,.20,0,.22,.21,2*depth+.1);
-   for(let z=-depth+1;z<depth-.35;z+=1.55){part(wall,navy,side*half,1.8,z,.18,.68,1.28);part(wall,glass,side*(half-.102),1.8,z,.024,.54,1.13);}
-  }
-  for(const sign of [-1,1]){part(walls[sign<0?2:3]!,ivory,0,.67,sign*depth,half*2,1.34,.19);part(walls[sign<0?2:3]!,wood,0,.16,sign*depth,half*2,.18,.23);}
-  function kitchen(x:number,z:number){
-   box(navy,x,.52,z,1.00,1.04,2.38,true);box(ivory,x,1.05,z,1.07,.13,2.44);
-   box(ink,x,1.124,z+.68,.76,.035,.80);for(const a of [-.19,.19])for(const b of [.49,.84])part(group,0x697581,x+a,1.152,z+b,.125,.025,.125,'tire');
-   box(0xa2b4b2,x,1.126,z-.47,.59,.028,.55);box(0x526a74,x,1.142,z-.47,.42,.018,.36);box(brass,x+.27,1.28,z-.47,.043,.29,.052);box(brass,x+.19,1.41,z-.47,.21,.043,.051);
-   box(0xb9c2c0,x,.55,z-1.70,.99,1.1,.75,true);box(ink,x-.36,.71,z-1.70,.055,.32,.05);
-  }
-  function bed(x:number,z:number,c:number){
-   box(wood,x,.23,z,1.19,.46,2.05,true);box(ivory,x,.54,z,1.14,.21,1.98);box(c,x,.68,z+.26,1.15,.106,1.36);box(0xffead2,x,.72,z-.66,.70,.16,.39);box(wood,x,.67,z-1.03,1.22,1.32,.15);
-   box(wood,x+(x>0?-1:1)*.97,.29,z-.68,.55,.57,.55,true);part(group,brass,x+(x>0?-1:1)*.97,.72,z-.68,.19,.24,.19,'cone');
-  }
-  function lounge(x:number,z:number,len:number){
-   box(teal,x,.31,z,.82,.62,len,true);box(navy,x-.37,.76,z,.22,.60,len);box(0x8eb2a2,x+.08,.68,z,.59,.15,len-.12);
-   for(const step of [-1,1]){box(teal,x,.73,z+step*(len/2-.08),.83,.36,.18);box(brass,x-.08,.83,z+step*len*.23,.27,.25,.28);}
-   box(wood,x+1.25,.24,z,.65,.48,1.05,true);box(0xdce5d3,x+1.25,.50,z,.69,.08,1.08);
-  }
-  if(!yacht){lounge(-1.5,.19,1.55);box(navy,1.44,.54,-1.31,.96,1.07,1.06,true);box(wood,1.44,1.10,-1.31,1.06,.12,1.09);box(ink,1.45,1.23,-1.39,.60,.17,.28);}
-  else{
-   // Low cutaway partitions keep the cabins and their open doorways visible from the chase camera.
-   const partition=(x:number,z:number,w:number,d:number)=>{box(ivory,x,.62,z,w,1.24,d,true);box(wood,x,1.25,z,w+.026,.065,d+.029);};
-   if(f===0){
-    for(const x of [-3.64,-.77,.77,3.64])partition(x,-1.77,1.32,.14);
-    partition(0,-3.56,.15,3.45);bed(-3.30,-3.72,0x527f91);bed(3.25,-3.72,0xc48264);
-    box(0xc2785e,-2.10,.016,1.04,2.75,.026,2.8);lounge(-3.31,.88,2.28);kitchen(3.56,1.79);
-   }else{
-    partition(-2.55,-1.60,3.43,.14);partition(2.54,-1.60,3.46,.14);bed(-2.79,-3.54,0x61948f);
-    box(wood,3.43,.47,-3.85,1.05,.94,1.33,true);box(ivory,3.43,.95,-3.85,1.12,.10,1.39);
-    lounge(-3.30,1.17,2.05);kitchen(3.56,1.53);
-   }
-   if(f===0)for(let i=0;i<12;i++){const y=(i+1)*level/12;box(i%2?wood:0xb68a66,.05,y/2,4.90-i*.18,.99,y,.181);}
-   else {box(navy,.05,.03,4.75,1.15,.05,.94);box(wood,.67,.47,4.80,.08,.93,.93);}
-   box(brass,.05,.027,3.54,1.09,.035,.21);
-  }
-  if(f===0){box(navy,hatch.x,.025,hatch.z,.99,.043,.80);for(const x of [-.43,.43])box(brass,hatch.x+x,.051,hatch.z,.046,.022,.71);}
+export function makeCabin(yacht:boolean,floor:0|1){
+ const scene=new T.Scene(),g=new T.Group();scene.add(g);scene.background=new T.Color(0x294854);
+ scene.add(new T.HemisphereLight(0xfff3e3,0xa6b9c4,2.25));const sun=new T.DirectionalLight(0xffe3bd,2.15);sun.position.set(-3,8,4);scene.add(sun);
+ const w=yacht?4.5:3.4,d=yacht?9.9:4.8, wood=0xab7654,cream=0xffedd4,navy=0x315968,teal=0x4d807b,ink=0x333e49,metal=0x9baeb3;
+ const water=new T.Mesh(new T.PlaneGeometry(100,100),new T.ShaderMaterial({
+  vertexShader:'varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 p;void main(){float ripple=pow(.5+.5*sin(p.y*10.0+sin(p.x*1.6)*1.1),12.0)*(.58+.42*sin(p.x*3.8-p.y*.7));float fade=1.0-smoothstep(5.,26.,length(p));gl_FragColor=vec4(vec3(.153,.281,.331)+fade*(vec3(.026,.052,.061)+ripple*vec3(.075,.112,.121)),1.);}`,
+ }));water.rotation.x=-Math.PI/2;water.position.y=-.79;scene.add(water);
+ const outline=new T.Shape();outline.moveTo(-w*.48,-d/2-.13);outline.lineTo(w*.48,-d/2-.13);
+ outline.quadraticCurveTo(w*.56,-d/2+.49,w*.53,-d/4);outline.lineTo(w*.49,d/2-.84);outline.quadraticCurveTo(w*.37,d/2+.24,0,d/2+.69);
+ outline.quadraticCurveTo(-w*.37,d/2+.24,-w*.49,d/2-.84);outline.lineTo(-w*.53,-d/4);outline.quadraticCurveTo(-w*.56,-d/2+.49,-w*.48,-d/2-.13);
+ const hull=new T.Mesh(new T.ExtrudeGeometry(outline,{depth:.60,bevelEnabled:true,bevelThickness:.09,bevelSize:.07,bevelSegments:1,curveSegments:5}),new T.MeshLambertMaterial({color:navy,flatShading:true}));hull.rotation.x=-Math.PI/2;hull.position.y=-.84;scene.add(hull);
+ const solids:{x:number;z:number;w:number;d:number}[]=[],labels:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
+ const box=(c:number,x:number,y:number,z:number,a:number,h:number,b:number,solid=false)=>{if(solid)solids.push({x,z,w:a,d:b});return part(g,c,x,y,z,a,h,b);};
+ function label(text:string,x:number,z:number,width=1.55){
+  const c=document.createElement('canvas');c.width=256;c.height=52;const ctx=c.getContext('2d')!;ctx.fillStyle='#24434c';ctx.fillRect(0,0,256,52);ctx.strokeStyle='#dca87c';ctx.lineWidth=4;ctx.strokeRect(2,2,252,48);ctx.font='bold 28px sans-serif';ctx.fillStyle='#ffeacf';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,128,27,226);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,.32),new T.MeshBasicMaterial({map:t,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.035,z);scene.add(m);labels.push(m);
  }
- const height=(floor:number)=>floor*level;
- function valid(floor:number,x:number,z:number,r=.34){return Math.abs(x)<half-r&&Math.abs(z)<depth-r&&!floorData[floor]!.solids.some(a=>Math.abs(x-a.x)<a.w/2+r&&Math.abs(z-a.z)<a.d/2+r);}
- function view(floor:number,x:number,z:number){floorData.forEach(({group,walls},i)=>{group.visible=i===floor;walls[0]!.visible=x>-half;walls[1]!.visible=x<half;walls[2]!.visible=z>-depth;walls[3]!.visible=z<depth;});}
- function location(floor:number,x:number,z:number){if(!yacht)return 'Cabina del bote';if(z<-1.85)return floor===1?'Camarote 3':x<0?'Camarote 1':'Camarote 2';if(x>1.7&&z>-.9)return floor===1?'Cocina 2':'Cocina 1';if(x<-1.05&&z<3.5)return floor===1?'Salón de cubierta':'Sala principal';return floor?'Cubierta superior':'Cubierta inferior';}
- return {scene,valid,view,height,hatch,stairs,location,yacht};
+ for(let i=0;i<(yacht?14:10);i++){const n=yacht?14:10;box(i%2?0xc0916b:0xd2a37f,-w/2+(i+.5)*w/n,-.115,0,w/n-.009,.22,d);}
+ // Cutaway hull: lowered near edge, with taller porthole walls port and starboard.
+ const sides=[new T.Group(),new T.Group()];g.add(...sides);
+ for(const [i,s] of [-1,1].entries()){
+  const side=sides[i]!;part(side,cream,s*w/2,.61,0,.16,1.32,d);part(side,navy,s*w/2,.12,0,.17,.22,d);
+  for(let z=-d/2+.72;z<d/2-.4;z+=1.37){part(side,cream,s*w/2,1.69,z,.16,.81,1.33);const port=part(side,navy,s*(w/2-.087),1.67,z,.046,.49,.49,'tire');port.rotation.z=Math.PI/2;const glass=part(side,0x77bdc5,s*(w/2-.117),1.67,z,.038,.38,.38,'tire');glass.rotation.z=Math.PI/2;}
+ }
+ box(cream,0,.45,-d/2,w,.92,.16);box(cream,0,.18,d/2,w,.36,.16);
+ const spawn={x:yacht?-1.35:.5,z:d/2-.67};
+ const door=yacht&&floor===1?null:{...spawn};
+ const stairs=yacht?{x:-1.36,z:-d/2+.73}:null;
+ if(door){box(navy,door.x,.023,door.z,1.13,.038,.70);label('TIMÓN',door.x,door.z+.18,1.06);}
+ if(stairs){for(let i=0;i<4;i++)box(i%2?cream:wood,stairs.x,.12+i*.145,-d/2+.06+i*.13,1.04,.26+i*.29,.20);label(floor===0?'SUBIR ↑':'BAJAR ↓',stairs.x,stairs.z+.27,1.23);}
+ const bed=(x:number,z:number,index:number)=>{
+  const col=[0x6186a4,0x699488,0xba795f][index%3]!;
+  box(wood,x,.21,z,1.08,.43,1.62,true);box(cream,x,.49,z,1.07,.18,1.60);box(col,x,.60,z+.18,1.075,.07,1.12);box(cream,x,.62,z-.59,.73,.16,.33);box(navy,x,.57,z-.83,1.10,.63,.12);
+  box(wood,x+.75,.34,z-.52,.39,.68,.52,true);part(g,0xffca82,x+.75,.79,z-.49,.18,.24,.17,'cone');
+ };
+ const kitchen=(x:number,z:number,s:number)=>{
+  for(const a of [-.54,0,.54]){box(teal,x,.46,z+a,.55,.92,.54,true);box(cream,x,.964,z+a,.57,.08,.55);box(metal,x-s*.29,.77,z+a,.035,.042,.24);}
+  box(0x7797a0,x,1.015,z,.40,.023,.39);box(metal,x+s*.15,1.11,z,.052,.20,.052);
+  box(ink,x,1.017,z-.54,.41,.024,.4);for(const a of [-.09,.10])for(const b of [-.10,.10])part(g,0x5b6370,x+a,1.039,z-.54+b,.075,.016,.075,'tire');
+  box(0xd1d8db,x,.80,z+.99,.55,1.6,.33,true);box(ink,x-s*.291,1.13,z+.98,.032,.20,.027);
+ };
+ const sofa=(x:number,z:number,s:number)=>{
+  box(0xdabab0,x+s*.18,.37,z,.68,.45,1.65,true);box(navy,x+s*.44,.68,z,.21,.84,1.65);box(teal,x+s*.15,.66,z-.30,.54,.16,.68);box(teal,x+s*.15,.66,z+.40,.54,.16,.68);
+  box(cream,x+s*.25,.80,z-.57,.31,.25,.32).rotation.x=.15;
+ };
+ if(!yacht){
+  sofa(-.98,-.47,-1);kitchen(1.33,-.62,1);
+  box(0xbb7766,.03,.012,.54,1.28,.024,1.40);label('BOTE COSTERO',.03,1.03,1.40);
+  box(wood,-1.11,.36,1.28,.54,.72,.49,true);part(g,0x70a272,-1.11,.86,1.28,.31,.36,.29,'ico');
+ }else if(floor===0){
+  for(const [i,z] of [-3.18,-.26,2.66].entries()){
+   bed(1.17,z-.54,i);
+   label(`CAMAROTE 0${i+1}`,-.63,z+.24,1.42);
+   if(i<2)box(cream,1.25,.77,z+1.47,2.00,1.54,.14,true);
+   // Doorway between the two short dividers, clear for the player.
+   for(const off of [-1.37,1.37])box(cream,.27,.76,z+off,.15,1.52,.35,true);
+  }
+ }else{
+  kitchen(1.89,-3.14,1);label('COCINA 01',.88,-3.30,1.35);
+  kitchen(-1.89,2.83,-1);label('COCINA 02',-1.0,3.10,1.36);
+  box(0xbb7766,.18,.013,-.08,2.75,.026,2.32);label('SALA',-.26,-.72,1.12);
+  sofa(1.42,-.22,1);sofa(-1.55,-.10,-1);
+  box(wood,.13,.44,.20,.74,.15,.94,true);for(const s of [-1,1])box(ink,.13+s*.23,.20,.20,.09,.40,.65);box(cream,.14,.537,.16,.39,.038,.28);
+  box(wood,1.32,.46,3.43,.78,.16,1.42,true);box(navy,1.32,.22,3.43,.26,.44,.86);
+  box(wood,-.47,.32,-3.61,.54,.62,.54,true);part(g,0x6e9f73,-.47,.88,-3.61,.43,.57,.43,'ico');
+ }
+ const valid=(x:number,z:number,r=.32)=>Math.abs(x)<w/2-r&&Math.abs(z)<d/2-r&&!solids.some(a=>Math.abs(x-a.x)<a.w/2+r&&Math.abs(z-a.z)<a.d/2+r);
+ const scale=2;
+ g.scale.setScalar(scale);hull.scale.setScalar(scale);hull.position.y*=scale;
+ for(const m of labels){m.position.multiplyScalar(scale);m.scale.setScalar(scale);}
+ const expand=<P extends {x:number;z:number}|null>(p:P)=>p?{x:p.x*scale,z:p.z*scale}:null;
+ return {scene,valid:(x:number,z:number,r=.32)=>valid(x/scale,z/scale,r/scale),counter:null,door:expand(door),stairs:expand(stairs),spawn:expand(spawn)!,view:(x:number,z:number)=>{sides[0]!.visible=x/scale>-w/2+.48;sides[1]!.visible=x/scale<w/2-.48;for(const m of labels)m.rotation.z=z<m.position.z?Math.PI:0;},dispose:()=>{water.geometry.dispose();water.material.dispose();hull.geometry.dispose();hull.material.dispose();for(const m of labels){m.geometry.dispose();m.material.map?.dispose();m.material.dispose();}}};
 }
+export type Cabin=ReturnType<typeof makeCabin>;

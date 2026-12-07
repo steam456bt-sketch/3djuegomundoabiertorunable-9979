@@ -6,3 +6,9 @@ Walkable home interiors are warm, roofless cutaways: terracotta floors, teal kit
 Four-wheel vehicle roofs sit just above the standing player’s head. Increase width and length modestly, preserving round wheels and keeping the motorcycle and boat dimensions unchanged.
 
 Expansion: preserve the sunset palette. Give each business a furnished cutaway and a clear aisle, with compact catalog rows for bike, marina, restaurant and arcade gear. Use warm trail ribbons on cool green rock, and keep the summit reveal out of the atlas copy.
+
+### Expansión: Puente del Pacífico
+Conservar la estética low-poly de Costa Cobalto. Añadir puente colgante rojo bermellón sobre el mar (torres de acero, tirantes y celosía), deportivo negro ochentero de perfil en cuña, y scooter grafito con acentos lima. Los interiores marítimos usan teca, azul petróleo, latón y tapicería crema, con vista cenital en corte. Mostrar el kilometraje de la ruta (250 km representados por 25 km jugables) sin cambiar la escala del mapa de la ciudad.
+
+### Expansión: Costa Libre Aviation
+Terminales costeras de vidrio azul, cubiertas metálicas escalonadas, dos niveles públicos con accesos interiores y plataforma restringida. Señalética del juego con números de puerta, cintas de luz cian y pistas numeradas; librea blanca y azul marino para los reactores. Cabina de vuelo con geometría 3D, pantallas luminosas, cristales y mandos animados. Usar la misma interfaz española del juego, sin fotografías superpuestas.

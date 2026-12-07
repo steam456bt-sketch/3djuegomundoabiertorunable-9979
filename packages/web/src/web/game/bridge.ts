@@ -1,73 +1,76 @@
-import * as T from 'three';
-import type {Place} from './data';
-
-export const bridge={x:76,approach:76,start:208,length:250_000,height:16,half:8.8,landing:150};
-export const bridgeEnd=bridge.start+bridge.length;
-export const bridgeAccess:Place={id:'puente-rojo',kind:'puente',name:'Puente Rojo · 250 km',x:bridge.x,z:87,price:0,color:0xec654b};
-export function bridgeHeight(x:number,z:number){
- if(Math.abs(x-bridge.x)>54||z<bridge.approach||z>bridgeEnd+bridge.landing)return null;
- if(z<bridge.start)return Math.abs(x-bridge.x)<bridge.half+2?(z-bridge.approach)/(bridge.start-bridge.approach)*bridge.height:null;
- if(z<=bridgeEnd)return Math.abs(x-bridge.x)<bridge.half+2?bridge.height:null;
- const offset=z-bridgeEnd;
- if(offset<112)return Math.abs(x-bridge.x)<bridge.half+2?bridge.height*(1-offset/112):null;
- return 0;
+export const bridge={x:76,start:88,end:25088,approach:78,rampEnd:180,half:10.5,arrival:366,meters:25000,km:250} as const;
+export const routeProgress=(z:number)=>Math.max(0,Math.min(bridge.km,(z-bridge.start)*bridge.km/bridge.meters));
+export const onRoute=(x:number,z:number)=>Math.abs(x-bridge.x)<bridge.half+.6&&z>=bridge.approach&&z<=bridge.end+12;
+export const atIsland=(x:number,z:number)=>x>=-105&&x<=264&&z>=bridge.end+10&&z<=bridge.end+bridge.arrival;
+export const deckY=(z:number)=>.15+Math.max(0,Math.min(1,(z-bridge.approach)/(bridge.rampEnd-bridge.approach)))*12;
+export function routeLand(x:number,z:number,r:number){
+ return (Math.abs(x-bridge.x)+r<bridge.half&&z>=bridge.approach&&z<=bridge.end+14)||
+  (x-r>=-105&&x+r<=264&&z>=bridge.end+10&&z+r<bridge.end+bridge.arrival);
 }
-export function bridgeLand(x:number,z:number,r:number){
- const offset=z-bridgeEnd, half=offset<112?bridge.half:offset<120?bridge.half+(offset-112)*3.25:40;
- return z>=bridge.approach&&z+r<bridgeEnd+bridge.landing&&Math.abs(x-bridge.x)+r<half;
-}
-export function bridgeProgress(z:number){return Math.max(0,Math.min(bridge.length,z-bridge.start));}
-
-export function makeBridge(scene:T.Scene){
- const moduleLength=500,red=0xc34734,dark=0x993321,road=0x414652,gold=0xf5cb83,ivory=0xf5e5cc;
- const cube=new T.BoxGeometry(1,1,1), dummy=new T.Object3D();
- type Item={x:number;y:number;z:number;w:number;h:number;d:number;rotation?:T.Quaternion};
- function assembler(group:T.Group){
-  const sets=new Map<number,Item[]>();
-  function box(color:number,x:number,y:number,z:number,w:number,h:number,d:number,rotation?:T.Quaternion){const list=sets.get(color)??[];list.push({x,y,z,w,h,d,rotation});sets.set(color,list);}
-  function bar(color:number,a:[number,number,number],b:[number,number,number],w:number,h=w){
-   const v=new T.Vector3(...b).sub(new T.Vector3(...a));box(color,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,h,v.length(),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),v.normalize()));
+type Add=(x:number,y:number,z:number,w:number,h:number,d:number,c:number,rx?:number,ry?:number,rz?:number,key?:'box'|'cone'|'ico'|'spark')=>void;
+type Sign=(x:number,y:number,z:number,label:string,c:number,heading?:number)=>void;
+export function buildBridge(add:Add,sign:Sign){
+ const red=0xbb3b24,light=0xf56842,shade=0x823128,road=0x414956,walk=0x8d5148,paint=0xf1d8a7;
+ const {x,start,end,approach,rampEnd,half,arrival}=bridge;
+ const line=(px:number,y:number,z:number,yy:number,zz:number,w:number,c:number)=>add(px,(y+yy)/2,(z+zz)/2,w,w,Math.hypot(zz-z,yy-y),c,-Math.atan2(yy-y,zz-z));
+ const roadStrip=(px:number,w:number,h:number,color:number,a:number,b:number,offset=0)=>{
+  const ya=deckY(a)+offset,yb=deckY(b)+offset;
+  add(px,(ya+yb)/2-h/2,(a+b)/2,w,h,Math.hypot(b-a,yb-ya)+.02,color,-Math.atan2(yb-ya,b-a));
+ };
+ const finish=end+12;
+ const buildDeck=(a:number,b:number)=>{
+  roadStrip(x,half*2,.54,road,a,b);
+  for(const side of [-1,1]){
+   const edge=x+side*(half-.08);
+   roadStrip(x+side*9.6,1.65,.17,walk,a,b,.09);
+   roadStrip(x+side*8.6,.11,.019,paint,a,b,.021);
+   roadStrip(edge,.24,.21,light,a,b,1.4);
+   roadStrip(edge,.18,.13,red,a,b,.84);
+   roadStrip(edge,.33,.28,red,a,b,-.58);
+   roadStrip(edge,.27,.24,shade,a,b,-2.92);
+   for(let z=a;z<b-.2;z+=7){
+    const next=Math.min(z+7,b),yy=deckY(z);
+    add(edge,yy+.73,z,.16,1.48,.16,red);
+    line(edge,yy-.50,z,deckY(next)-2.7,next,.18,red);
+    line(edge,yy-2.7,z,deckY(next)-.50,next,.15,light);
+   }
   }
-  function build(){for(const [color,items] of sets){const inst=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color}),items.length);items.forEach((a,i)=>{dummy.position.set(a.x,a.y,a.z);dummy.scale.set(a.w,a.h,a.d);dummy.quaternion.copy(a.rotation??identity);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)});inst.computeBoundingSphere();group.add(inst);}}
-  return {box,bar,build};
+  for(let z=a+2;z<b-3;z+=12)roadStrip(x,.17,.025,paint,z,z+4.6,.024);
+ };
+ buildDeck(approach,rampEnd);
+ const span=250,towerStart=rampEnd+52;
+ for(let z=rampEnd;z<finish;z+=50)buildDeck(z,Math.min(z+50,finish));
+ const tower=(z:number)=>{
+  const y=deckY(z);
+  for(const s of [-1,1]){
+   const px=x+s*11.1;
+   add(px,2.8,z,5,9,8,0x877772);add(px,(y+45)/2,z,2.35,y+45,3.5,red);
+   add(px-s*.72,(y+45)/2,z,.40,y+45,3.75,light);add(px,y+45,z,2.83,1.4,3.99,shade);
+   add(px,y+46,z,.34,.25,.35,0xffb674,0,0,0,'spark');
+  }
+  for(const [level,h] of [[-4,2.1],[13,2.4],[25,2.65],[36,2.7],[44,1.6]]){
+   add(x,y+level!,z,23.5,h!,2.6,red);add(x,y+level!+h!*.28,z-1.37,22,.34,.24,light);
+  }
+ };
+ for(let peak=towerStart;peak<end-60;peak+=span)tower(peak);
+ const lastTower=towerStart+Math.floor((end-61-towerStart)/span)*span;
+ const cableY=(z:number)=>{
+  if(z<towerStart)return deckY(z)+4+41*((z-rampEnd)/(towerStart-rampEnd))**2;
+  if(z>lastTower)return deckY(z)+4+41*((finish-z)/(finish-lastTower))**2;
+  const t=((z-towerStart)%span)/span;return deckY(z)+5+40*(2*t-1)**2;
+ };
+ for(let z=rampEnd;z<finish;){
+  // Split exactly at each peak so each cable meets its tower.
+  const nextPeak=z<towerStart?towerStart:towerStart+(Math.floor((z-towerStart)/span)+1)*span;
+  const next=Math.min(z+10,nextPeak,finish),y=cableY(z);
+  for(const s of [-1,1]){const px=x+s*10.96;line(px,y,z,cableY(next),next,.49,light);add(px,(deckY(z)+y)/2,z,.10,y-deckY(z),.10,red);}
+  z=next;
  }
- const identity=new T.Quaternion(), span=new T.Group(), s=assembler(span);
- const deck=bridge.height;
- s.box(dark,0,deck-1.25,250,18,1.7,500);
- s.box(road,0,deck-.19,250,17.65,.38,500);
- s.box(gold,0,deck+.014,250,.15,.022,500);
- for(const x of [-5.85,5.85])s.box(ivory,x,deck+.015,250,.10,.024,500);
- for(const x of [-8.78,8.78]){
-  s.box(red,x,deck+.98,250,.24,.23,500);s.box(red,x,deck+.36,250,.22,.19,500);
-  const cable=(z:number)=>{const phase=((z+125)%250)/250;return deck+5.4+49*(2*phase-1)**2};
-  const cuts=[0,...Array.from({length:41},(_,i)=>10+i*12),500,125,375].sort((a,b)=>a-b);
-  for(let i=1;i<cuts.length;i++){const a=cuts[i-1]!,b=cuts[i]!;s.bar(red,[x,cable(a),a],[x,cable(b),b],.36);}
-  for(let z=5;z<500;z+=10){const cy=cable(z);s.box(red,x,(deck+cy)/2,z,.12,cy-deck,.12);s.box(red,x,deck+.5,z,.18,1,.18);s.bar(red,[x,deck-2,z-5],[x,deck-.37,z+5],.14);s.bar(dark,[x,deck-.37,z-5],[x,deck-2,z+5],.14);}
+ for(let z=205;z<end;z+=83){
+  for(const s of [-1,1]){const px=x+s*9.4,y=deckY(z);add(px,y+3.2,z,.12,6.4,.13,shade);add(px-s*.45,y+6.35,z,.94,.15,.24,shade);add(px-s*.8,y+6.27,z,.28,.14,.27,0xffd79a,0,0,0,'spark');}
  }
- for(let z=4;z<500;z+=8)for(const x of [-3,3])s.box(ivory,x,deck+.016,z,.12,.025,3.6);
- for(const z of [125,375]){
-  for(const x of [-9.6,9.6]){s.box(0x847f76,x,.4,z,7,4.8,8);s.box(red,x,(deck+55)/2,z,2.5,deck+55,4.1);s.box(0xe15e44,x+.68,(deck+54)/2,z,.48,deck+54,4.18);s.box(red,x,deck+56,z,2.85,2.1,4.5);}
-  for(const y of [deck-2,deck+11,deck+24,deck+38,deck+51]){s.box(red,0,y,z,19.3,1.9,3.4);s.box(dark,0,y-.85,z,19.3,.33,3.5);}
+ for(const [z,label] of [[approach+25,'Puente del Pacífico · 250 km'],[end+20,'Ciudad del Faro · KM 250']] as const){
+  const y=deckY(z);sign(x,y+7.3,z,label,0xf36f4d,Math.PI);for(const s of [-1,1])add(x+s*9.65,y+3.8,z,.25,7.6,.31,red);
+  add(x,y+6.5,z,19.5,.24,.28,red);
  }
- s.build();span.visible=false;scene.add(span);
- const active=new Map<number,T.Group>(),spares:T.Group[]=[];
- function update(positions:{z:number}[]){
-  const keep=new Set<number>();for(const p of positions){const k=Math.floor((p.z-bridge.start)/moduleLength);for(let i=k-1;i<=k+1;i++)if(i>=0&&i<bridge.length/moduleLength)keep.add(i);}
-  for(const [i,g] of active){if(!keep.has(i)){active.delete(i);g.visible=false;spares.push(g);}}
-  for(const i of keep){if(active.has(i))continue;const g=spares.pop()??span.clone();g.position.set(bridge.x,0,bridge.start+i*moduleLength);g.visible=true;scene.add(g);active.set(i,g);}
- }
- function endRamp(z:number,length:number,up:boolean){
-  const group=new T.Group(),m=assembler(group);group.position.set(bridge.x,0,z);scene.add(group);
-  const y=(pos:number)=>deck*(up?pos/length:1-pos/length);
-  m.bar(road,[0,y(0)-.23,0],[0,y(length)-.23,length],17.65,.45);
-  m.bar(gold,[0,y(0)+.014,0],[0,y(length)+.014,length],.15,.024);
-  for(const x of [-8.78,8.78]){m.bar(red,[x,y(0)+.95,0],[x,y(length)+.95,length],.21);for(let p=5;p<length;p+=7)m.box(red,x,y(p)+.48,p,.18,1,.18);}
-  for(let p=10;p<length-3;p+=8)for(const x of [-3,3])m.bar(ivory,[x,y(p-1.6)+.015,p-1.6],[x,y(p+1.6)+.015,p+1.6],.12,.022);
-  for(let p=18;p<length;p+=28)m.box(dark,0,(y(p)-.6)/2,p,4,y(p)+.7,3.6);
-  if(!up){m.box(0x8b7563,0,-.47,length+19,80,1,38);m.box(road,0,-.04,length+20,76,.09,34);for(const x of [-39,39])m.box(red,x,.63,length+19,.55,1.25,38);m.box(red,0,.63,length+37.8,80,1.25,.45);}
-  m.build();
- }
- endRamp(bridge.approach,bridge.start-bridge.approach,true);endRamp(bridgeEnd,112,false);
- update([{z:bridge.start},{z:bridgeEnd}]);
- return {update};
 }

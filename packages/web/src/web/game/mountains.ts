@@ -4,12 +4,25 @@ import {part} from './models';
 export const peaks=[
  {x:-152,z:-779,r:131,h:86,name:'Pico del Vigía',color:0x88d3b4},
  {x:152,z:-797,r:147,h:105,name:'Cumbre de Jade',color:0x76bcea},
+ {x:-362,z:-826,r:115,h:76,name:'Cerro del Oso',color:0xd8b279},
+ {x:357,z:-868,r:123,h:92,name:'Pico de las Águilas',color:0xe5ac90},
+ {x:3,z:-950,r:137,h:123,name:'Cumbre de los Pinos',color:0xa8c98d},
+];
+export const hiddenCabins:Place[]=[
+ {id:'cabana-abeto',x:-407,z:-750,kind:'casa',tier:'Cabaña oculta',name:'Refugio del Abeto',price:0,color:0x8f694b},
+ {id:'cabana-niebla',x:422,z:-782,kind:'casa',tier:'Cabaña oculta',name:'Cabaña de la Niebla',price:0,color:0x9f6c50},
 ];
 const grid=3;
-function raw(x:number,z:number){return Math.max(0,...peaks.map(p=>{
+function relief(x:number,z:number){return Math.max(0,...peaks.map(p=>{
  const r=Math.hypot((x-p.x)*.92,z-p.z),q=T.MathUtils.clamp((p.r-r)/(p.r-13),0,1);
  return p.h*(q*q*(3-2*q))+(q<.99?Math.sin(x*.21+z*.13)*1.45*Math.sin(q*Math.PI)**2:0);
 }));}
+const clearings=hiddenCabins.map(p=>({x:p.x,z:p.z,y:relief(p.x,p.z)}));
+function raw(x:number,z:number){
+ let y=relief(x,z);
+ for(const spot of clearings){const d=Math.hypot(x-spot.x,z-spot.z);if(d<24)y=T.MathUtils.lerp(spot.y,y,T.MathUtils.smoothstep(d,10.5,24));}
+ return y;
+}
 export function altitude(x:number,z:number){
  if(z>=-645)return 0;
  const a=Math.floor(x/grid)*grid,b=Math.floor(z/grid)*grid,u=(x-a)/grid,v=(z-b)/grid;
@@ -27,7 +40,7 @@ export const mountainPlaces:Place[]=peaks.flatMap((p,i)=>[
 ]);
 export function buildMountains(scene:T.Scene){
  const positions:number[]=[],colors:number[]=[];const color=new T.Color();
- for(let x=-333;x<333;x+=grid)for(let z=-948;z<-645;z+=grid){
+ for(let x=-495;x<498;x+=grid)for(let z=-1101;z<-645;z+=grid){
   const a=raw(x,z),b=raw(x+grid,z),c=raw(x,z+grid),d=raw(x+grid,z+grid);
   if(!(a||b||c||d))continue;
   positions.push(x,a,z,x,c,z+grid,x+grid,b,z,x+grid,b,z,x,c,z+grid,x+grid,d,z+grid);
